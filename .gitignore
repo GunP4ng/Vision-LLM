@@ -1,1 +1,4 @@
 .venv/
+src/datasets/MNIST/
+src/datasets/cifar-10-batches-py/
+src/datasets/cifar-10-python.tar.gz
