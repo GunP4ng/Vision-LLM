@@ -22,10 +22,20 @@ pipeline = (
     "appsink drop=true max-buffers=1 sync=false"
 )
 
+# --------------- OpenCV Kalman Filter 설정 (검지 끝 추적) ---------------
+# 상태 벡터: [x, y, vx, vy], 측정 벡터: [x, y]
+kalman = cv2.KalmanFilter(4, 2)
+kalman.transitionMatrix = np.array([[1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0], [0, 0, 0, 1]], dtype=np.float32)
+kalman.measurementMatrix = np.array([[1, 0, 0, 0], [0, 1, 0, 0]], dtype=np.float32)
+kalman.processNoiseCov = np.diag([1e-2, 1e-2, 5e-2, 5e-2]).astype(np.float32)
+kalman.measurementNoiseCov = np.eye(2, dtype=np.float32)
+# ---------------------------------------------------------------------
+
 cap = cv2.VideoCapture(pipeline, cv2.CAP_GSTREAMER)
 canvas = None
 prev = None
 thick = 6
+fist = 0  # 주먹이 연속으로 잡힌 프레임 수
 while True:
     ret, frame = cap.read()
 
@@ -34,7 +44,7 @@ while True:
     if cv2.waitKey(1) & 0xFF == ord("q"):
         break
 
-    # 이미지 좌우 반전 및 RGB로 색공간 변환 (전처리)
+    # 이미지 상하 반전 및 RGB로 색공간 변환 (전처리)
     frame = cv2.flip(frame, 0)
     if canvas is None :
         canvas = np.zeros_like(frame)
@@ -45,6 +55,7 @@ while True:
     result = hand_detector.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
     if not result.hand_landmarks:
         prev = None
+        fist = 0
 
     # 화면 좌측 상단에 텍스트 생성 (손 개수, 왼손/오른손/양손 여부)
     labels = ["Left" if h[0].category_name == "Right" else "Right" for h in result.handedness]
@@ -64,13 +75,26 @@ while True:
             thick = int(np.interp(gap, [0.2,0.8], [3,10]))
             prev = None
         elif up == [True, False, False, False]:
-            if prev is not None:
-                cv2.line(canvas, prev, points[8], (0,0,255),thick)
-            prev = points[8]
+            z = np.array([[points[8][0]], [points[8][1]]], dtype=np.float32)  # Measurement (측정값)
+            if prev is None:
+                # 새 획 시작: 현재 손끝 위치로 상태 초기화
+                kalman.statePost = np.array([[z[0, 0]], [z[1, 0]], [0], [0]], dtype=np.float32)
+                kalman.errorCovPost = np.eye(4, dtype=np.float32)
+                prev = points[8]
+            else:
+                # Prediction & Update로 떨림을 줄인 위치까지 선 긋기
+                kalman.predict()
+                mu = kalman.correct(z)
+                now = (int(mu[0, 0]), int(mu[1, 0]))
+                cv2.line(canvas, prev, now, (0,0,255), thick)
+                prev = now
         else:
             prev = None
-            if not any(up):
-                canvas[:]=0
+
+        # 주먹을 10프레임 유지하면 전체 지우기 (순간적인 오인식 방지)
+        fist = fist + 1 if not any(up) else 0
+        if fist == 10:
+            canvas[:] = 0
 
         # landmark를 연결하는 선 (skeleton) 그리기
         for c in connections:
