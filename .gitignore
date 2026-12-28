@@ -1,4 +1,35 @@
+# 가상환경
 .venv/
-src/datasets/MNIST/
-src/datasets/cifar-10-batches-py/
-src/datasets/cifar-10-python.tar.gz
+venv/
+
+# 데이터셋 (빈 폴더만 남김)
+src/datasets/**
+!src/datasets/**/
+!src/datasets/**/.gitkeep
+
+# 학습한 모델, 변환한 모델
+*.pt
+*.pth
+*.onnx
+*.engine
+*.torchscript
+
+# 실행 결과
+src/output/*
+!src/output/.gitkeep
+runs/
+
+# 파이썬, 주피터
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# 설치 파일, 압축 파일
+*.whl
+*.zip
+*.tar.gz
+
+# 에디터, 시스템, 비밀값
+.vscode/
+.DS_Store
+.env
