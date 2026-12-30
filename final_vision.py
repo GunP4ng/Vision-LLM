@@ -1,3 +1,5 @@
+# TODO: Section 6 "Vision-LLM Multimodal Systems" Project
+# 터미널에서 실행: python final_vision.py
 """Final Project 1/2: 카메라를 보다가 사람이 새로 나타나면 그 장면을 저장한다."""
 import cv2
 import json

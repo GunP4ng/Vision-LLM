@@ -1,3 +1,4 @@
+# 다른 터미널에서 먼저 실행: python final_assistant.py
 """Final Project 2/2: 장면이 들어오면 음성으로 질문을 받아 Gemma의 답을 음성으로 말한다."""
 import base64
 import json
