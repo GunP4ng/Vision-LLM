@@ -33,3 +33,11 @@ __pycache__/
 .vscode/
 .DS_Store
 .env
+
+# 음성, LLM 모델과 도구
+.piper_venv/
+whisper.cpp/
+*.gguf
+src/models/Gemma4/
+src/models/Piper/
+src/audio/*.wav
